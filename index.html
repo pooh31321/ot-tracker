@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>บันทึกเวลา OT</title>
     <meta name="theme-color" content="#2563eb">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,35 +26,35 @@
         }
     </script>
     <style>
-        *, *::before, *::after {
-            box-sizing: border-box;
+        @layer base {
+            html, body {
+                width: 100%;
+                max-width: 100vw;
+                overflow-x: clip;
+                font-family: 'Prompt', sans-serif;
+                -webkit-tap-highlight-color: transparent;
+                background-color: #f3f4f6;
+            }
         }
-        html, body {
-            width: 100%;
-            max-width: 100%;
-            overflow-x: hidden;
-            font-family: 'Prompt', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-            background-color: #f3f4f6;
-        }
-        /* กัน input date/time ของ iOS Safari ดันความกว้างเกิน Grid/Modal */
-        input[type="date"],
-        input[type="time"],
-        input[type="month"] {
+        /* กัน iOS Safari ดันความกว้าง input date/time/month จนล้น grid */
+        .field-picker {
             display: block;
             width: 100%;
             min-width: 0;
             max-width: 100%;
-            -webkit-appearance: none;
-            appearance: none;
+            text-align: left;
+            font-variant-numeric: tabular-nums;
+        }
+        .field-picker::-webkit-date-and-time-value {
+            text-align: left;
         }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         @keyframes slideUp {
-            from { transform: translateY(100%); opacity: 0; }
+            from { transform: translateY(24px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
         }
-        .animate-slide-up { animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+        .animate-slide-up { animation: slideUp 0.2s ease-out; }
         @keyframes fadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
@@ -118,7 +118,7 @@
                 <div class="flex-1 min-w-0 relative">
                     <label class="text-[10px] font-medium text-gray-400 absolute top-1.5 left-3 z-10">เดือน</label>
                     <input type="month" id="monthFilter" onchange="renderRecords()"
-                        class="pt-5 pb-1.5 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        class="field-picker pt-5 pb-1.5 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
                 </div>
                 <button onclick="clearFilters()" class="px-3.5 shrink-0 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-600 rounded-xl text-xs font-medium transition flex flex-col items-center justify-center">
                     <i class="fa-solid fa-rotate-right mb-0.5"></i>
@@ -157,50 +157,50 @@
     </button>
 
     <!-- Modal: ฟอร์มเพิ่ม / แก้ไขรายการ OT -->
-    <div id="formModal" class="fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeFormModal()"></div>
-        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl animate-slide-up max-h-[90dvh] overflow-y-auto overflow-x-hidden">
-            <div class="flex items-center justify-between mb-4">
+    <div id="formModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeFormModal()"></div>
+        <div class="relative z-10 w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl animate-slide-up max-h-[90dvh] overflow-y-auto overflow-x-clip">
+            <div class="flex items-center justify-between mb-3.5">
                 <h3 id="modalTitle" class="text-lg font-bold text-gray-800">เพิ่มรายการ OT</h3>
                 <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <form id="otForm" onsubmit="saveRecord(event)" class="space-y-3.5 min-w-0">
+            <form id="otForm" onsubmit="saveRecord(event)" class="space-y-3">
                 <input type="hidden" id="editId">
 
-                <div class="min-w-0">
-                    <label class="block text-xs font-medium text-gray-600 mb-1.5">วัน/เดือน/ปี <span class="text-red-500">*</span></label>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">วัน/เดือน/ปี <span class="text-red-500">*</span></label>
                     <input type="date" id="inputDate" required
-                        class="px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                        class="field-picker px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                 </div>
 
-                <div class="min-w-0">
-                    <label class="block text-xs font-medium text-gray-600 mb-1.5">ชื่อบริษัทลูกค้า <span class="text-red-500">*</span></label>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">ชื่อบริษัทลูกค้า <span class="text-red-500">*</span></label>
                     <input type="text" id="inputJob" list="jobSuggestions" required placeholder="เช่น TTT, Prospira"
-                        class="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                        class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     <datalist id="jobSuggestions"></datalist>
-                    <div id="quickJobTags" class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-1"></div>
+                    <div id="quickJobTags" class="flex gap-1.5 mt-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
                 </div>
 
-                <div class="min-w-0">
-                    <label class="block text-xs font-medium text-gray-600 mb-1.5">รายละเอียดงาน</label>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">รายละเอียดงาน</label>
                     <input type="text" id="inputDetail" list="detailSuggestions" placeholder="เช่น เดินสายไฟตู้คอนโทรล, เช็ก PLC"
-                        class="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                        class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     <datalist id="detailSuggestions"></datalist>
                 </div>
 
-                <div class="min-w-0">
-                    <div class="flex items-center justify-between mb-1.5 gap-2">
+                <div>
+                    <div class="flex items-center justify-between mb-1 gap-2">
                         <label class="text-xs font-medium text-gray-600">ไปทำกับใครบ้าง</label>
                         <span class="text-[11px] text-gray-400 shrink-0">กด × เพื่อลบชื่อออก</span>
                     </div>
 
-                    <div class="flex gap-2 min-w-0">
+                    <div class="flex gap-2">
                         <input type="text" id="companionInput" list="companionSuggestions" placeholder="พิมพ์ชื่อคนไปด้วย แล้วกดเพิ่ม"
                             onkeydown="handleCompanionKeydown(event)"
-                            class="flex-1 min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            class="flex-1 min-w-0 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                         <button type="button" onclick="addCompanionFromInput()"
                             class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-sm font-medium shrink-0 transition flex items-center gap-1.5">
                             <i class="fa-solid fa-user-plus text-xs"></i> เพิ่ม
@@ -208,27 +208,27 @@
                     </div>
                     <datalist id="companionSuggestions"></datalist>
 
-                    <div id="selectedCompanionsList" class="flex flex-wrap gap-1.5 mt-2 min-h-[28px]"></div>
-                    <div id="quickCompanionTags" class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-1"></div>
+                    <div id="selectedCompanionsList" class="flex flex-wrap gap-1.5 mt-1.5 min-h-[24px]"></div>
+                    <div id="quickCompanionTags" class="flex gap-1.5 mt-1 overflow-x-auto no-scrollbar pb-0.5"></div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2.5 min-w-0">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div class="min-w-0">
-                        <label class="block text-xs font-medium text-gray-600 mb-1.5">เวลาเริ่ม <span class="text-red-500">*</span></label>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">เวลาเริ่ม <span class="text-red-500">*</span></label>
                         <input type="time" id="inputStart" required oninput="updateCalculatedHours()"
-                            class="px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            class="field-picker px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     </div>
                     <div class="min-w-0">
-                        <label class="block text-xs font-medium text-gray-600 mb-1.5">ถึงเวลา <span class="text-red-500">*</span></label>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">ถึงเวลา <span class="text-red-500">*</span></label>
                         <input type="time" id="inputEnd" required oninput="updateCalculatedHours()"
-                            class="px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            class="field-picker px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     </div>
                 </div>
 
-                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2 text-blue-700">
-                        <i class="fa-solid fa-calculator"></i>
-                        <span class="text-sm font-medium">รวมเวลา OT</span>
+                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-blue-700 min-w-0">
+                        <i class="fa-solid fa-calculator shrink-0"></i>
+                        <span class="text-sm font-medium truncate">รวมเวลา OT</span>
                     </div>
                     <div class="text-right shrink-0">
                         <span id="calculatedHoursDisplay" class="text-xl font-bold text-blue-700">0</span>
@@ -250,9 +250,9 @@
     </div>
 
     <!-- Modal: ยืนยันการลบ -->
-    <div id="deleteModal" class="fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeDeleteModal()"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-xs bg-white rounded-3xl p-5 text-center shadow-2xl">
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeDeleteModal()"></div>
+        <div class="relative z-10 w-full max-w-xs bg-white rounded-3xl p-5 text-center shadow-2xl">
             <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
                 <i class="fa-regular fa-trash-can"></i>
             </div>
@@ -266,9 +266,9 @@
     </div>
 
     <!-- Modal: คำแนะนำวิธีเพิ่มลงหน้าจอโฮม -->
-    <div id="installModal" class="fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeInstallModal()"></div>
-        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl animate-slide-up">
+    <div id="installModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="fixed inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeInstallModal()"></div>
+        <div class="relative z-10 w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl animate-slide-up">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
                     <i class="fa-solid fa-mobile-screen-button text-blue-600"></i> วิธีเพิ่มเป็นแอปบนมือถือ
