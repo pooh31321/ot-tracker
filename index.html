@@ -2,49 +2,51 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>บันทึกเวลา OT</title>
-    <!-- PWA Meta Tags สำหรับ iOS และ Android -->
     <meta name="theme-color" content="#2563eb">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="บันทึก OT">
 
-    <!-- ฟอนต์ภาษาไทยอ่านง่าย (Prompt) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['Prompt', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                        }
-                    }
+                    fontFamily: { sans: ['Prompt', 'sans-serif'] }
                 }
             }
         }
     </script>
     <style>
-        body {
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
             font-family: 'Prompt', sans-serif;
             -webkit-tap-highlight-color: transparent;
             background-color: #f3f4f6;
+        }
+        /* กัน input date/time ของ iOS Safari ดันความกว้างเกิน Grid/Modal */
+        input[type="date"],
+        input[type="time"],
+        input[type="month"] {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
         }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -62,16 +64,15 @@
 </head>
 <body class="text-gray-800 antialiased pb-24">
 
-    <!-- Header ส่วนบน -->
     <header class="bg-gradient-to-r from-blue-700 to-blue-500 text-white sticky top-0 z-30 shadow-md">
-        <div class="max-w-lg mx-auto px-4 pt-5 pb-4 flex items-center justify-between">
-            <div>
-                <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+        <div class="max-w-lg mx-auto px-4 pt-5 pb-4 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <h1 class="text-xl font-bold tracking-tight flex items-center gap-2 truncate">
                     <i class="fa-solid fa-clock-rotate-left"></i> บันทึกเวลา OT
                 </h1>
-                <p class="text-xs text-blue-100 mt-0.5">เก็บข้อมูลส่วนตัวในเครื่องของคุณ</p>
+                <p class="text-xs text-blue-100 mt-0.5 truncate">เก็บข้อมูลส่วนตัวในเครื่องของคุณ</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
                 <button onclick="openInstallModal()" class="bg-white/20 hover:bg-white/30 active:scale-95 transition text-white p-2.5 rounded-xl text-sm flex items-center gap-1.5 backdrop-blur-sm" title="วิธีติดตั้งเป็นแอป">
                     <i class="fa-solid fa-mobile-screen-button"></i>
                     <span class="hidden sm:inline text-xs font-medium">วิธีลงแอป</span>
@@ -84,12 +85,10 @@
         </div>
     </header>
 
-    <!-- เนื้อหาหลัก -->
     <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
 
-        <!-- Dashboard Cards สรุปยอด -->
         <section class="grid grid-cols-2 gap-3">
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden min-w-0">
                 <div class="absolute -right-3 -bottom-3 text-blue-50 text-6xl pointer-events-none">
                     <i class="fa-solid fa-stopwatch"></i>
                 </div>
@@ -101,7 +100,7 @@
                 <p id="summarySubtitle" class="text-[11px] text-gray-400 mt-1">ตามเงื่อนไขที่แสดง</p>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden min-w-0">
                 <div class="absolute -right-3 -bottom-3 text-indigo-50 text-6xl pointer-events-none">
                     <i class="fa-solid fa-calendar-check"></i>
                 </div>
@@ -114,37 +113,33 @@
             </div>
         </section>
 
-        <!-- ตัวกรองเดือน และค้นหา -->
-        <section class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
-            <div class="flex gap-2">
-                <div class="flex-1 relative">
-                    <label class="text-[10px] font-medium text-gray-400 absolute top-1.5 left-3">เดือน</label>
+        <section class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 space-y-3 overflow-hidden">
+            <div class="flex gap-2 min-w-0">
+                <div class="flex-1 min-w-0 relative">
+                    <label class="text-[10px] font-medium text-gray-400 absolute top-1.5 left-3 z-10">เดือน</label>
                     <input type="month" id="monthFilter" onchange="renderRecords()"
-                        class="w-full pt-5 pb-1.5 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        class="pt-5 pb-1.5 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
                 </div>
-                <button onclick="clearFilters()" class="px-3.5 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-600 rounded-xl text-xs font-medium transition flex flex-col items-center justify-center">
+                <button onclick="clearFilters()" class="px-3.5 shrink-0 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-600 rounded-xl text-xs font-medium transition flex flex-col items-center justify-center">
                     <i class="fa-solid fa-rotate-right mb-0.5"></i>
                     <span>ทั้งหมด</span>
                 </button>
             </div>
 
-            <div class="relative">
+            <div class="relative min-w-0">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
                 <input type="text" id="searchInput" oninput="renderRecords()" placeholder="ค้นหาบริษัท, รายละเอียด หรือชื่อคนไปด้วย..."
-                    class="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    class="w-full min-w-0 pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
             </div>
         </section>
 
-        <!-- ส่วนหัวรายการ -->
         <div class="flex items-center justify-between px-1 pt-1">
             <h2 class="text-sm font-semibold text-gray-700">รายการบันทึก OT</h2>
             <span id="recordBadge" class="text-xs bg-blue-100 text-blue-700 font-medium px-2.5 py-0.5 rounded-full">0 รายการ</span>
         </div>
 
-        <!-- รายการ OT -->
         <section id="recordsList" class="space-y-2.5"></section>
 
-        <!-- กรณีไม่มีข้อมูล -->
         <div id="emptyState" class="hidden bg-white rounded-2xl p-8 text-center border border-dashed border-gray-300">
             <div class="w-16 h-16 bg-blue-50 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
                 <i class="fa-regular fa-folder-open"></i>
@@ -155,7 +150,6 @@
 
     </main>
 
-    <!-- ปุ่มลอยเพิ่มรายการ -->
     <button onclick="openFormModal()"
         class="fixed bottom-6 right-6 z-20 bg-blue-600 hover:bg-blue-700 active:scale-95 transition text-white w-14 h-14 rounded-2xl shadow-lg shadow-blue-500/40 flex items-center justify-center text-2xl"
         aria-label="เพิ่มรายการ OT">
@@ -165,95 +159,85 @@
     <!-- Modal: ฟอร์มเพิ่ม / แก้ไขรายการ OT -->
     <div id="formModal" class="fixed inset-0 z-50 hidden">
         <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeFormModal()"></div>
-        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up max-h-[92vh] overflow-y-auto">
+        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl animate-slide-up max-h-[90dvh] overflow-y-auto overflow-x-hidden">
             <div class="flex items-center justify-between mb-4">
                 <h3 id="modalTitle" class="text-lg font-bold text-gray-800">เพิ่มรายการ OT</h3>
-                <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center">
+                <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center shrink-0">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <form id="otForm" onsubmit="saveRecord(event)" class="space-y-3.5">
+            <form id="otForm" onsubmit="saveRecord(event)" class="space-y-3.5 min-w-0">
                 <input type="hidden" id="editId">
 
-                <!-- วันที่ -->
-                <div>
+                <div class="min-w-0">
                     <label class="block text-xs font-medium text-gray-600 mb-1.5">วัน/เดือน/ปี <span class="text-red-500">*</span></label>
                     <input type="date" id="inputDate" required
-                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                        class="px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                 </div>
 
-                <!-- ชื่อบริษัทลูกค้า -->
-                <div>
+                <div class="min-w-0">
                     <label class="block text-xs font-medium text-gray-600 mb-1.5">ชื่อบริษัทลูกค้า <span class="text-red-500">*</span></label>
                     <input type="text" id="inputJob" list="jobSuggestions" required placeholder="เช่น TTT, Prospira"
-                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                        class="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     <datalist id="jobSuggestions"></datalist>
                     <div id="quickJobTags" class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-1"></div>
                 </div>
 
-                <!-- รายละเอียดงาน -->
-                <div>
+                <div class="min-w-0">
                     <label class="block text-xs font-medium text-gray-600 mb-1.5">รายละเอียดงาน</label>
                     <input type="text" id="inputDetail" list="detailSuggestions" placeholder="เช่น เดินสายไฟตู้คอนโทรล, เช็ก PLC"
-                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                        class="w-full min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     <datalist id="detailSuggestions"></datalist>
                 </div>
 
-                <!-- ไปทำกับใครบ้าง (เพิ่ม/ลดชื่อได้) -->
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
+                <div class="min-w-0">
+                    <div class="flex items-center justify-between mb-1.5 gap-2">
                         <label class="text-xs font-medium text-gray-600">ไปทำกับใครบ้าง</label>
-                        <span class="text-[11px] text-gray-400">กด × เพื่อลบชื่อออก</span>
+                        <span class="text-[11px] text-gray-400 shrink-0">กด × เพื่อลบชื่อออก</span>
                     </div>
 
-                    <div class="flex gap-2">
+                    <div class="flex gap-2 min-w-0">
                         <input type="text" id="companionInput" list="companionSuggestions" placeholder="พิมพ์ชื่อคนไปด้วย แล้วกดเพิ่ม"
                             onkeydown="handleCompanionKeydown(event)"
-                            class="flex-1 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            class="flex-1 min-w-0 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                         <button type="button" onclick="addCompanionFromInput()"
-                            class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-sm font-medium shrink-0 transition flex items-center gap-1.5">
+                            class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-sm font-medium shrink-0 transition flex items-center gap-1.5">
                             <i class="fa-solid fa-user-plus text-xs"></i> เพิ่ม
                         </button>
                     </div>
                     <datalist id="companionSuggestions"></datalist>
 
-                    <!-- รายชื่อที่เลือกไว้ในรายการนี้ -->
                     <div id="selectedCompanionsList" class="flex flex-wrap gap-1.5 mt-2 min-h-[28px]"></div>
-
-                    <!-- ปุ่มเลือกด่วนจากรายชื่อที่เคยไปด้วย -->
                     <div id="quickCompanionTags" class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-1"></div>
                 </div>
 
-                <!-- ช่วงเวลา -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
+                <div class="grid grid-cols-2 gap-2.5 min-w-0">
+                    <div class="min-w-0">
                         <label class="block text-xs font-medium text-gray-600 mb-1.5">เวลาเริ่ม <span class="text-red-500">*</span></label>
                         <input type="time" id="inputStart" required oninput="updateCalculatedHours()"
-                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            class="px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <label class="block text-xs font-medium text-gray-600 mb-1.5">ถึงเวลา <span class="text-red-500">*</span></label>
                         <input type="time" id="inputEnd" required oninput="updateCalculatedHours()"
-                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                            class="px-2.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-center font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
                     </div>
                 </div>
 
-                <!-- แสดงผลชั่วโมงที่คำนวณได้อัตโนมัติ -->
-                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3.5 flex items-center justify-between">
+                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3.5 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 text-blue-700">
                         <i class="fa-solid fa-calculator"></i>
                         <span class="text-sm font-medium">รวมเวลา OT</span>
                     </div>
-                    <div class="text-right">
+                    <div class="text-right shrink-0">
                         <span id="calculatedHoursDisplay" class="text-xl font-bold text-blue-700">0</span>
                         <span class="text-xs text-blue-600 font-medium">ชั่วโมง</span>
                         <p id="overnightBadge" class="hidden text-[10px] text-orange-600 font-medium">ข้ามเที่ยงคืน (+24 ชม.)</p>
                     </div>
                 </div>
 
-                <!-- ปุ่มบันทึก -->
-                <div class="flex gap-2 pt-2">
+                <div class="flex gap-2 pt-1">
                     <button type="button" onclick="closeFormModal()" class="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium text-sm transition">
                         ยกเลิก
                     </button>
@@ -284,7 +268,7 @@
     <!-- Modal: คำแนะนำวิธีเพิ่มลงหน้าจอโฮม -->
     <div id="installModal" class="fixed inset-0 z-50 hidden">
         <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeInstallModal()"></div>
-        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
+        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl animate-slide-up">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
                     <i class="fa-solid fa-mobile-screen-button text-blue-600"></i> วิธีเพิ่มเป็นแอปบนมือถือ
@@ -324,7 +308,6 @@
         </div>
     </div>
 
-    <!-- Toast Notification -->
     <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-gray-800/90 backdrop-blur text-white px-4 py-2.5 rounded-full text-xs font-medium shadow-lg flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-10px]">
         <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
         <span id="toastMessage">บันทึกสำเร็จ</span>
@@ -649,7 +632,6 @@
         function saveRecord(e) {
             e.preventDefault();
 
-            // เผื่อผู้ใช้พิมพ์ชื่อค้างไว้ในช่องแล้วกดบันทึกเลยโดยไม่กดปุ่มเพิ่ม
             const pendingCompanion = document.getElementById('companionInput').value.trim();
             if (pendingCompanion) {
                 pendingCompanion.split(',').map(s => s.trim()).filter(Boolean).forEach(p => addCompanion(p));
