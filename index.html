@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>บันทึกเวลา OT</title>
+    <!-- PWA Meta Tags สำหรับ iOS และ Android -->
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="บันทึก OT">
+    
+    <!-- ฟอนต์ภาษาไทยอ่านง่าย (Kanit & Prompt) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f3f4f6;
+        }
+        /* ซ่อน Scrollbar ของรายการกรองแนวนอน */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* แอนิเมชันสำหรับ Modal */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased pb-24">
+
+    <!-- Header ส่วนบน -->
+    <header class="bg-gradient-to-r from-blue-700 to-blue-500 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-lg mx-auto px-4 pt-5 pb-4 flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left"></i> บันทึกเวลา OT
+                </h1>
+                <p class="text-xs text-blue-100 mt-0.5">เก็บข้อมูลส่วนตัวในเครื่องของคุณ</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- ปุ่มแนะนำวิธีเพิ่มลงหน้าจอโฮม -->
+                <button onclick="openInstallModal()" class="bg-white/20 hover:bg-white/30 active:scale-95 transition text-white p-2.5 rounded-xl text-sm flex items-center gap-1.5 backdrop-blur-sm" title="วิธีติดตั้งเป็นแอป">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span class="hidden sm:inline text-xs font-medium">วิธีลงแอป</span>
+                </button>
+                <!-- ปุ่ม Export CSV -->
+                <button onclick="exportToCSV()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-white px-3 py-2.5 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Export</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+        <!-- Dashboard Cards สรุปยอด -->
+        <section class="grid grid-cols-2 gap-3">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
+                <div class="absolute -right-3 -bottom-3 text-blue-50 text-6xl pointer-events-none">
+                    <i class="fa-solid fa-stopwatch"></i>
+                </div>
+                <p class="text-xs text-gray-500 font-medium">ชั่วโมง OT รวม</p>
+                <div class="mt-1 flex items-baseline gap-1">
+                    <span id="totalHoursDisplay" class="text-3xl font-bold text-blue-600">0</span>
+                    <span class="text-xs text-gray-500 font-medium">ชม.</span>
+                </div>
+                <p id="summarySubtitle" class="text-[11px] text-gray-400 mt-1">ตามเงื่อนไขที่แสดง</p>
+            </div>
+            
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden">
+                <div class="absolute -right-3 -bottom-3 text-indigo-50 text-6xl pointer-events-none">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <p class="text-xs text-gray-500 font-medium">จำนวนรายการ / วัน</p>
+                <div class="mt-1 flex items-baseline gap-1.5">
+                    <span id="totalCountDisplay" class="text-3xl font-bold text-indigo-600">0</span>
+                    <span class="text-xs text-gray-500 font-medium">ครั้ง</span>
+                </div>
+                <p class="text-[11px] text-gray-400 mt-1">ทั้งหมด <span id="uniqueDaysDisplay" class="font-semibold text-gray-600">0</span> วัน</p>
+            </div>
+        </section>
+
+        <!-- ตัวกรองเดือน และค้นหาชื่องาน -->
+        <section class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+            <div class="flex gap-2">
+                <!-- เลือกเดือน -->
+                <div class="flex-1 relative">
+                    <label class="text-[10px] font-medium text-gray-400 absolute top-1.5 left-3">เดือน</label>
+                    <input type="month" id="monthFilter" onchange="renderRecords()"
+                        class="w-full pt-5 pb-1.5 px-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                </div>
+                <!-- ปุ่มดูทั้งหมด -->
+                <button onclick="clearFilters()" class="px-3.5 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-600 rounded-xl text-xs font-medium transition flex flex-col items-center justify-center">
+                    <i class="fa-solid fa-rotate-right mb-0.5"></i>
+                    <span>ทั้งหมด</span>
+                </button>
+            </div>
+            
+            <!-- ช่องค้นหาชื่องาน -->
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                <input type="text" id="searchInput" oninput="renderRecords()" placeholder="ค้นหาชื่องาน เช่น TTT, Prospira..."
+                    class="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+            </div>
+        </section>
+
+        <!-- ส่วนหัวรายการ -->
+        <div class="flex items-center justify-between px-1 pt-1">
+            <h2 class="text-sm font-semibold text-gray-700">รายการบันทึก OT</h2>
+            <span id="recordBadge" class="text-xs bg-blue-100 text-blue-700 font-medium px-2.5 py-0.5 rounded-full">0 รายการ</span>
+        </div>
+
+        <!-- รายการ OT (Cards List) -->
+        <section id="recordsList" class="space-y-2.5">
+            <!-- JS จะเติมข้อมูลตรงนี้ -->
+        </section>
+
+        <!-- กรณีไม่มีข้อมูล -->
+        <div id="emptyState" class="hidden bg-white rounded-2xl p-8 text-center border border-dashed border-gray-300">
+            <div class="w-16 h-16 bg-blue-50 text-blue-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                <i class="fa-regular fa-folder-open"></i>
+            </div>
+            <p class="text-gray-600 font-medium text-sm">ไม่พบรายการบันทึก OT</p>
+            <p class="text-gray-400 text-xs mt-1">ลองเปลี่ยนตัวกรอง หรือกดปุ่ม + ด้านล่างเพื่อเพิ่มรายการใหม่</p>
+        </div>
+
+    </main>
+
+    <!-- ปุ่มลอยสำหรับเพิ่มรายการใหม่ (Floating Action Button) -->
+    <button onclick="openFormModal()" 
+        class="fixed bottom-6 right-6 z-20 bg-blue-600 hover:bg-blue-700 active:scale-95 transition text-white w-14 h-14 rounded-2xl shadow-lg shadow-blue-500/40 flex items-center justify-center text-2xl"
+        aria-label="เพิ่มรายการ OT">
+        <i class="fa-solid fa-plus"></i>
+    </button>
+
+    <!-- Modal: ฟอร์มเพิ่ม / แก้ไขรายการ OT -->
+    <div id="formModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeFormModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modalTitle" class="text-lg font-bold text-gray-800">เพิ่มรายการ OT</h3>
+                <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="otForm" onsubmit="saveRecord(event)" class="space-y-4">
+                <input type="hidden" id="editId">
+
+                <!-- วันที่ -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1.5">วัน/เดือน/ปี <span class="text-red-500">*</span></label>
+                    <input type="date" id="inputDate" required
+                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                </div>
+
+                <!-- ชื่องาน (พร้อม Datalist และ Quick Select) -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1.5">ชื่องาน <span class="text-red-500">*</span></label>
+                    <input type="text" id="inputJob" list="jobSuggestions" required placeholder="เช่น TTT, Prospira"
+                        class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    <datalist id="jobSuggestions"></datalist>
+                    <!-- ปุ่มกดเลือกชื่องานด่วน -->
+                    <div id="quickJobTags" class="flex gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-1">
+                        <!-- JS จะเติมปุ่มตรงนี้ -->
+                    </div>
+                </div>
+
+                <!-- ช่วงเวลา -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">เวลาเริ่ม <span class="text-red-500">*</span></label>
+                        <input type="time" id="inputStart" required oninput="updateCalculatedHours()"
+                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">ถึงเวลา <span class="text-red-500">*</span></label>
+                        <input type="time" id="inputEnd" required oninput="updateCalculatedHours()"
+                            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+                    </div>
+                </div>
+
+                <!-- แสดงผลชั่วโมงที่คำนวณได้อัตโนมัติ -->
+                <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-blue-700">
+                        <i class="fa-solid fa-calculator"></i>
+                        <span class="text-sm font-medium">รวมเวลา OT</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="calculatedHoursDisplay" class="text-xl font-bold text-blue-700">0</span>
+                        <span class="text-xs text-blue-600 font-medium">ชั่วโมง</span>
+                        <p id="overnightBadge" class="hidden text-[10px] text-orange-600 font-medium">ข้ามเที่ยงคืน (+24 ชม.)</p>
+                    </div>
+                </div>
+
+                <!-- ปุ่มบันทึก -->
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeFormModal()" class="flex-1 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium text-sm transition">
+                        ยกเลิก
+                    </button>
+                    <button type="submit" class="flex-[2] py-3 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white rounded-xl font-medium text-sm shadow-md shadow-blue-500/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูล
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: ยืนยันการลบ (แทนการใช้ confirm() ของเบราว์เซอร์) -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeDeleteModal()"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-xs bg-white rounded-3xl p-5 text-center shadow-2xl">
+            <div class="w-14 h-14 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                <i class="fa-regular fa-trash-can"></i>
+            </div>
+            <h3 class="text-base font-bold text-gray-800">ยืนยันการลบรายการ?</h3>
+            <p id="deleteTargetInfo" class="text-xs text-gray-500 mt-1 mb-5">ข้อมูลนี้จะถูกลบออกจากเครื่องของคุณถาวร</p>
+            <div class="flex gap-2">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-medium">ยกเลิก</button>
+                <button id="confirmDeleteBtn" class="flex-1 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-medium shadow-sm">ลบเลย</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: คำแนะนำวิธีเพิ่มลงหน้าจอโฮม (PWA) -->
+    <div id="installModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm animate-fade-in" onclick="closeInstallModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                    <i class="fa-solid fa-mobile-screen-button text-blue-600"></i> วิธีเพิ่มเป็นแอปบนมือถือ
+                </h3>
+                <button onclick="closeInstallModal()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-3 text-sm text-gray-600">
+                <!-- iOS -->
+                <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
+                    <p class="font-semibold text-gray-800 flex items-center gap-1.5 mb-1.5">
+                        <i class="fa-brands fa-apple text-lg"></i> สำหรับ iPhone (เปิดผ่าน Safari)
+                    </p>
+                    <ol class="list-decimal list-inside text-xs space-y-1 text-gray-600">
+                        <li>กดปุ่ม <strong>แชร์ (Share)</strong> <i class="fa-solid fa-arrow-up-from-bracket text-blue-600"></i> ที่แถบด้านล่าง</li>
+                        <li>เลื่อนลงแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></li>
+                        <li>กด <strong>"เพิ่ม" (Add)</strong> มุมขวาบน</li>
+                    </ol>
+                </div>
+
+                <!-- Android -->
+                <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
+                    <p class="font-semibold text-gray-800 flex items-center gap-1.5 mb-1.5">
+                        <i class="fa-brands fa-android text-lg text-emerald-600"></i> สำหรับ Android (เปิดผ่าน Chrome)
+                    </p>
+                    <ol class="list-decimal list-inside text-xs space-y-1 text-gray-600">
+                        <li>กดปุ่มเมนู <strong>จุด 3 จุด</strong> <i class="fa-solid fa-ellipsis-vertical"></i> มุมขวาบน</li>
+                        <li>เลือก <strong>"เพิ่มลงในหน้าจอหลัก" (Add to Home screen)</strong></li>
+                        <li>กดยืนยันเพื่อสร้างไอคอนแอปบนหน้าจอ</li>
+                    </ol>
+                </div>
+                
+                <p class="text-[11px] text-center text-gray-400 pt-1">
+                    ข้อมูลของใครของมัน เก็บไว้ในเครื่องนั้น ๆ ไม่ปนกับคนอื่นแน่นอนครับ
+                </p>
+            </div>
+            
+            <button onclick="closeInstallModal()" class="w-full mt-4 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-medium">
+                เข้าใจแล้ว
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification แจ้งเตือนเล็ก ๆ -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-gray-800/90 backdrop-blur text-white px-4 py-2.5 rounded-full text-xs font-medium shadow-lg flex items-center gap-2 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-10px]">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">บันทึกสำเร็จ</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. การตั้งค่าเริ่มต้น & ข้อมูลตัวอย่าง
+        // ==========================================
+        const STORAGE_KEY = 'ot_tracker_records_v1';
+
+        // ข้อมูลตัวอย่างจากตาราง Google Sheet ของผู้ใช้
+        const SAMPLE_DATA = [
+            { id: 'sample-1', date: '2026-12-02', job: 'TTT', start: '17:00', end: '19:00', hours: 2 },
+            { id: 'sample-2', date: '2026-12-03', job: 'TTT', start: '17:00', end: '20:30', hours: 3.5 },
+            { id: 'sample-3', date: '2026-12-08', job: 'TTT', start: '17:00', end: '20:00', hours: 3 },
+            { id: 'sample-4', date: '2026-12-09', job: 'TTT', start: '17:00', end: '20:30', hours: 3.5 },
+            { id: 'sample-5', date: '2026-12-15', job: 'TTT', start: '06:00', end: '08:00', hours: 2 },
+            { id: 'sample-6', date: '2026-12-18', job: 'TTT', start: '17:00', end: '17:30', hours: 0.5 },
+            { id: 'sample-7', date: '2026-12-24', job: 'Prospira', start: '06:00', end: '08:00', hours: 2 },
+            { id: 'sample-8', date: '2026-12-24', job: 'Prospira', start: '17:00', end: '20:30', hours: 3.5 }
+        ];
+
+        let records = [];
+        let deleteTargetId = null;
+
+        // ==========================================
+        // 2. ฟังก์ชันจัดการข้อมูลใน localStorage
+        // ==========================================
+        function loadRecords() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+                // หากยังไม่เคยมีข้อมูล ให้ใส่ข้อมูลตัวอย่างเริ่มต้น
+                records = [...SAMPLE_DATA];
+                saveToStorage();
+            } else {
+                try {
+                    records = JSON.parse(raw);
+                } catch (e) {
+                    console.error('อ่านข้อมูลไม่สำเร็จ:', e);
+                    records = [...SAMPLE_DATA];
+                }
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+
+        // ==========================================
+        // 3. ฟังก์ชันคำนวณเวลาและรูปแบบวันที่
+        // ==========================================
+        function calculateHours(startTime, endTime) {
+            if (!startTime || !endTime) return { hours: 0, isOvernight: false };
+            
+            const [sH, sM] = startTime.split(':').map(Number);
+            const [eH, eM] = endTime.split(':').map(Number);
+            
+            let startMinutes = sH * 60 + sM;
+            let endMinutes = eH * 60 + eM;
+            let isOvernight = false;
+
+            // รองรับกรณีทำงานข้ามเที่ยงคืน
+            if (endMinutes < startMinutes) {
+                endMinutes += 24 * 60;
+                isOvernight = true;
+            }
+
+            const diffMinutes = endMinutes - startMinutes;
+            // ปัดทศนิยมสูงสุด 2 ตำแหน่ง และตัด 0 ด้านหลังออก เช่น 2.00 -> 2, 3.50 -> 3.5
+            const hours = Number((diffMinutes / 60).toFixed(2));
+            return { hours, isOvernight };
+        }
+
+        // แปลงวันที่จาก YYYY-MM-DD เป็น DD/MM/YY (เหมือนใน Sheet)
+        function formatDateThaiShort(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            const shortYear = y.slice(-2);
+            return `${d}/${m}/${shortYear}`;
+        }
+
+        function updateCalculatedHours() {
+            const start = document.getElementById('inputStart').value;
+            const end = document.getElementById('inputEnd').value;
+            const { hours, isOvernight } = calculateHours(start, end);
+            
+            document.getElementById('calculatedHoursDisplay').textContent = hours;
+            const badge = document.getElementById('overnightBadge');
+            if (isOvernight) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 4. การแสดงผลรายการ (Render UI)
+        // ==========================================
+        function getFilteredRecords() {
+            const monthVal = document.getElementById('monthFilter').value; // รูปแบบ YYYY-MM
+            const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            return records
+                .filter(item => {
+                    const matchMonth = !monthVal || item.date.startsWith(monthVal);
+                    const matchSearch = !searchVal || item.job.toLowerCase().includes(searchVal);
+                    return matchMonth && matchSearch;
+                })
+                // เรียงวันที่ล่าสุดขึ้นก่อน ถ้าวันเดียวกันให้เรียงเวลาเริ่ม
+                .sort((a, b) => {
+                    if (a.date !== b.date) return b.date.localeCompare(a.date);
+                    return b.start.localeCompare(a.start);
+                });
+        }
+
+        function renderRecords() {
+            const filtered = getFilteredRecords();
+            const listEl = document.getElementById('recordsList');
+            const emptyEl = document.getElementById('emptyState');
+
+            // อัปเดต Dashboard สรุปยอด
+            const totalHours = filtered.reduce((sum, item) => sum + Number(item.hours), 0);
+            const uniqueDays = new Set(filtered.map(item => item.date)).size;
+
+            document.getElementById('totalHoursDisplay').textContent = Number(totalHours.toFixed(2));
+            document.getElementById('totalCountDisplay').textContent = filtered.length;
+            document.getElementById('uniqueDaysDisplay').textContent = uniqueDays;
+            document.getElementById('recordBadge').textContent = `${filtered.length} รายการ`;
+
+            const monthVal = document.getElementById('monthFilter').value;
+            const subtitleEl = document.getElementById('summarySubtitle');
+            if (monthVal) {
+                const [y, m] = monthVal.split('-');
+                const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+                subtitleEl.textContent = `ประจำเดือน ${thaiMonths[parseInt(m) - 1]} ${y}`;
+            } else {
+                subtitleEl.textContent = 'รวมทั้งหมดทุกเดือน';
+            }
+
+            // แสดงรายการ
+            if (filtered.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = filtered.map(item => {
+                // กำหนดสีป้ายชื่องานแบบน่ารัก ๆ
+                const isTTT = item.job.toLowerCase() === 'ttt';
+                const tagClass = isTTT 
+                    ? 'bg-blue-50 text-blue-700 border-blue-100' 
+                    : 'bg-purple-50 text-purple-700 border-purple-100';
+
+                return `
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 flex items-center justify-between gap-3 active:bg-gray-50 transition">
+                        <!-- ด้านซ้าย: วันที่ + ชื่องาน + เวลา -->
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-xs font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
+                                    <i class="fa-regular fa-calendar mr-1 text-gray-400"></i>${formatDateThaiShort(item.date)}
+                                </span>
+                                <span class="text-xs font-semibold px-2 py-0.5 rounded-md border truncate ${tagClass}">
+                                    ${escapeHTML(item.job)}
+                                </span>
+                            </div>
+                            <div class="text-sm font-medium text-gray-700 flex items-center gap-1.5 pl-0.5">
+                                <i class="fa-regular fa-clock text-gray-400 text-xs"></i>
+                                <span>${item.start} - ${item.end} น.</span>
+                            </div>
+                        </div>
+
+                        <!-- ด้านขวา: จำนวนชั่วโมง + ปุ่มแก้ไข/ลบ -->
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <div class="text-right pr-2 border-r border-gray-100">
+                                <span class="text-lg font-bold text-blue-600 leading-none">${item.hours}</span>
+                                <span class="block text-[10px] text-gray-400 font-medium mt-0.5">ชั่วโมง</span>
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <button onclick="openEditModal('${item.id}')" class="w-8 h-8 rounded-lg bg-gray-50 hover:bg-blue-50 text-gray-500 hover:text-blue-600 flex items-center justify-center transition" title="แก้ไข">
+                                    <i class="fa-solid fa-pen text-xs"></i>
+                                </button>
+                                <button onclick="openDeleteModal('${item.id}')" class="w-8 h-8 rounded-lg bg-gray-50 hover:bg-red-50 text-gray-500 hover:text-red-500 flex items-center justify-center transition" title="ลบ">
+                                    <i class="fa-regular fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateJobSuggestions();
+        }
+
+        // ป้องกัน XSS
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+        // อัปเดตรายชื่อชื่องานที่เคยกรอก (Datalist และ Quick Tags)
+        function updateJobSuggestions() {
+            const uniqueJobs = [...new Set(records.map(r => r.job.trim()).filter(Boolean))];
+            
+            const datalist = document.getElementById('jobSuggestions');
+            datalist.innerHTML = uniqueJobs.map(job => `<option value="${escapeHTML(job)}">`).join('');
+
+            const quickTags = document.getElementById('quickJobTags');
+            quickTags.innerHTML = uniqueJobs.map(job => `
+                <button type="button" onclick="selectQuickJob('${escapeHTML(job)}')" 
+                    class="shrink-0 text-xs bg-gray-100 hover:bg-blue-100 hover:text-blue-700 text-gray-600 px-2.5 py-1 rounded-full transition font-medium">
+                    + ${escapeHTML(job)}
+                </button>
+            `).join('');
+        }
+
+        function selectQuickJob(jobName) {
+            document.getElementById('inputJob').value = jobName;
+        }
+
+        function clearFilters() {
+            document.getElementById('monthFilter').value = '';
+            document.getElementById('searchInput').value = '';
+            renderRecords();
+            showToast('แสดงข้อมูลทั้งหมดแล้ว');
+        }
+
+        // ==========================================
+        // 5. จัดการ Modal เพิ่ม / แก้ไข / ลบ
+        // ==========================================
+        function openFormModal() {
+            document.getElementById('modalTitle').textContent = 'เพิ่มรายการ OT';
+            document.getElementById('editId').value = '';
+            
+            // ตั้งค่าเริ่มต้นเป็นวันนี้
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('inputDate').value = today;
+            document.getElementById('inputJob').value = '';
+            document.getElementById('inputStart').value = '17:00';
+            document.getElementById('inputEnd').value = '19:00';
+            updateCalculatedHours();
+            
+            document.getElementById('formModal').classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+
+            document.getElementById('modalTitle').textContent = 'แก้ไขรายการ OT';
+            document.getElementById('editId').value = item.id;
+            document.getElementById('inputDate').value = item.date;
+            document.getElementById('inputJob').value = item.job;
+            document.getElementById('inputStart').value = item.start;
+            document.getElementById('inputEnd').value = item.end;
+            updateCalculatedHours();
+
+            document.getElementById('formModal').classList.remove('hidden');
+        }
+
+        function closeFormModal() {
+            document.getElementById('formModal').classList.add('hidden');
+        }
+
+        function saveRecord(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editId').value;
+            const date = document.getElementById('inputDate').value;
+            const job = document.getElementById('inputJob').value.trim();
+            const start = document.getElementById('inputStart').value;
+            const end = document.getElementById('inputEnd').value;
+            const { hours } = calculateHours(start, end);
+
+            if (hours <= 0) {
+                showToast('เวลาเริ่มและถึงเวลาต้องไม่เท่ากัน', 'error');
+                return;
+            }
+
+            if (editId) {
+                const idx = records.findIndex(r => r.id === editId);
+                if (idx !== -1) {
+                    records[idx] = { id: editId, date, job, start, end, hours };
+                    showToast('แก้ไขข้อมูลเรียบร้อย');
+                }
+            } else {
+                const newItem = {
+                    id: 'ot-' + Date.now(),
+                    date, job, start, end, hours
+                };
+                records.push(newItem);
+                showToast('เพิ่มรายการ OT สำเร็จ');
+            }
+
+            saveToStorage();
+            closeFormModal();
+            renderRecords();
+        }
+
+        function openDeleteModal(id) {
+            const item = records.find(r => r.id === id);
+            if (!item) return;
+            deleteTargetId = id;
+            document.getElementById('deleteTargetInfo').textContent = `${formatDateThaiShort(item.date)} | ${item.job} (${item.hours} ชม.)`;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+            if (!deleteTargetId) return;
+            records = records.filter(r => r.id !== deleteTargetId);
+            saveToStorage();
+            closeDeleteModal();
+            renderRecords();
+            showToast('ลบรายการเรียบร้อย');
+        });
+
+        function openInstallModal() {
+            document.getElementById('installModal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('installModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 6. Export CSV (รองรับภาษาไทยใน Excel)
+        // ==========================================
+        function exportToCSV() {
+            const dataToExport = getFilteredRecords();
+            if (dataToExport.length === 0) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error');
+                return;
+            }
+
+            // เรียงจากเก่าไปใหม่ให้เหมือนตาราง Google Sheet เดิม
+            const sorted = [...dataToExport].sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return a.start.localeCompare(b.start);
+            });
+
+            // หัวตาราง
+            let csvContent = 'วัน/เดือน/ปี,ชื่องาน,เริ่ม,ถึง,รวม (ชั่วโมง)\n';
+            let totalHours = 0;
+
+            sorted.forEach(item => {
+                const safeJob = `"${item.job.replace(/"/g, '""')}"`;
+                csvContent += `${formatDateThaiShort(item.date)},${safeJob},${item.start},${item.end},${item.hours}\n`;
+                totalHours += Number(item.hours);
+            });
+
+            // แถวสรุปผลรวมท้ายตาราง
+            csvContent += `,,,รวมทั้งหมด,${Number(totalHours.toFixed(2))}\n`;
+
+            // ใส่ UTF-8 BOM (\uFEFF) เพื่อให้ Excel อ่านภาษาไทยไม่เพี้ยน
+            const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const monthVal = document.getElementById('monthFilter').value || 'all';
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `บันทึก_OT_${monthVal}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อย');
+        }
+
+        // ==========================================
+        // 7. Toast Notification
+        // ==========================================
+        let toastTimer;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMessage').textContent = message;
+
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-red-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            }
+
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-10px]');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2500);
+        }
+
+        // ==========================================
+        // 8. เริ่มทำงานเมื่อเปิดหน้าเว็บ
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadRecords();
+            // ตั้งค่าตัวกรองเดือนเริ่มต้นเป็น 2026-12 เพื่อให้ตรงกับข้อมูลตัวอย่าง
+            document.getElementById('monthFilter').value = '2026-12';
+            renderRecords();
+        });
+    </script>
+</body>
+</html>
